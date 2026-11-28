@@ -226,8 +226,12 @@ def compute_rigid_transform(A, B):
     H = torch.matmul(AA.transpose(1, 2), BB)
 
     # Compute SVD
-    U, S, Vt = torch.svd(H)
-    V = Vt.transpose(1, 2)
+    # NOTE: torch.svd returns (U, S, V) with H = U diag(S) V^T, i.e. the third output is
+    # already V, not V^T. (torch.linalg.svd is the one that returns Vh.) The Kabsch
+    # solution is R = V U^T; transposing the third output first yields V^T U^T, which is
+    # not a valid alignment and, since icp() accumulates it every iteration, drives the
+    # estimated pose away from the optimum.
+    U, S, V = torch.svd(H)
     R = torch.matmul(V, U.transpose(1, 2))
 
     # Handle reflection case
